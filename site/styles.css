@@ -194,3 +194,21 @@ footer ul{margin:6px 0 14px;padding-left:1.1em}
 .skip:focus{top:8px}
 footer li a{display:inline-block;min-height:44px;line-height:44px}
 main:focus{outline:none}
+
+/* Monument backdrops: faint photos that fill empty section space (credits in footer) */
+[data-m]{position:relative;overflow:hidden;isolation:isolate}
+[data-m]>.wrap{position:relative;z-index:1}
+[data-m]::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;right:0;width:100%;background:var(--m) right bottom/cover no-repeat;opacity:.1;pointer-events:none;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 95%);mask-image:linear-gradient(to left,#000 30%,transparent 95%)}
+[data-m=taj]{--m:url(img/taj.webp)}[data-m=gateway]{--m:url(img/gateway.webp)}[data-m=rajwada]{--m:url(img/rajwada.webp)}
+[data-m=howrah]{--m:url(img/howrah.webp)}[data-m=mahakal]{--m:url(img/mahakal.webp)}[data-m=indiagate]{--m:url(img/indiagate.webp)}
+[data-m].l::before{right:auto;left:0;background-position:left bottom;-webkit-mask-image:linear-gradient(to right,#000 30%,transparent 95%);mask-image:linear-gradient(to right,#000 30%,transparent 95%)}
+.hero[data-m]::before{opacity:.16}
+:root[data-theme=dark] [data-m]::before{opacity:.09}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) [data-m]::before{opacity:.09}}
+@media(min-width:900px){
+  [data-m]::before{width:56%;opacity:.17}
+  .hero[data-m]::before{opacity:.26}
+  :root[data-theme=dark] [data-m]::before{opacity:.12}
+}
+@media(min-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) [data-m]::before{opacity:.12}}
+.credits{font-size:.85rem;color:var(--muted);margin-top:10px}
