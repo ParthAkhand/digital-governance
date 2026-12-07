@@ -37,7 +37,17 @@
 
   // ---- ward 23: Reported / Verified toggle. Without JS the full table shows.
   const ward = $('#ward'), bR = $('#b-rep'), bV = $('#b-ver'); let touched = false;
-  const showVer = on => { ward.classList.toggle('verified', on); bV.setAttribute('aria-pressed', on); bR.setAttribute('aria-pressed', !on); };
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // each row: verified cell counts down from the reported figure; the gap bar is the page's own difference, out of 20
+  const rows = $$('#ward tbody tr').map(r => { const c = $$('td', r), n = t => parseFloat(t.textContent); return { v: c[1], to: c[1].textContent, a: n(c[0]), b: n(c[1]), g: c[2] }; });
+  rows.forEach(r => r.g.style.setProperty('--gap', Math.min(1, Math.abs(r.a - r.b) / 20)));
+  const showVer = on => {
+    ward.classList.toggle('verified', on); bV.setAttribute('aria-pressed', on); bR.setAttribute('aria-pressed', !on);
+    if (!on || calm) return;
+    const t0 = performance.now(), suf = r => r.to.replace(/[\d.]+/, '');
+    const step = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - (1 - k) ** 3; rows.forEach(r => r.v.textContent = k < 1 ? Math.round(r.a + (r.b - r.a) * e) + suf(r) : r.to); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
   bR.onclick = () => { touched = true; showVer(false); };
   bV.onclick = () => { touched = true; showVer(true); };
   showVer(false);
@@ -55,9 +65,22 @@
     const y = innerHeight * .35, cur = secs.filter(s => s.getBoundingClientRect().top <= y).pop();
     const p = cur ? cur.dataset.p : '';
     chips.forEach(c => c.classList.toggle('on', p.includes(c.dataset.p)));
-    bar.style.width = Math.min(100, scrollY / (document.documentElement.scrollHeight - innerHeight) * 100) + '%';
+    bar.style.transform = 'scaleX(' + Math.min(1, scrollY / (document.documentElement.scrollHeight - innerHeight)) + ')';
+    if (!calm) $$('[data-m]').forEach(s => { const r = s.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) s.style.setProperty('--py', (r.top / innerHeight * -32).toFixed(1) + 'px'); });
   };
   addEventListener('scroll', mark, { passive: true }); mark();
+
+  // ---- reveal on scroll; the .rv class is added here, so without scripting nothing is hidden
+  if (!calm) {
+    const io = new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); o.unobserve(e.target); } }), { threshold: .12 });
+    $$('main section:not(.hero) .wrap').forEach(w => $$(w.classList.contains('split') ? ':scope > div > *, :scope > .formcard' : ':scope > *', w).forEach((el, i) => {
+      const kids = $$(':scope > li, :scope > .card, :scope > .formcard', el);
+      (kids.length ? kids : [el]).forEach((k, j) => { k.classList.add('rv'); k.style.setProperty('--i', kids.length ? j : 0); io.observe(k); });
+    }));
+  }
+  // timeline nodes light as they cross the middle of the screen
+  const tio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('on')), { rootMargin: '-40% 0px -40% 0px' });
+  $$('.timeline li').forEach(l => tio.observe(l));
 
   // ---- sticky visit button hides while the form is on screen
   new IntersectionObserver(es => $('#sticky').classList.toggle('off', es[0].isIntersecting)).observe($('#visit'));
